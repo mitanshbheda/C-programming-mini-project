@@ -1,0 +1,264 @@
+#include <stdio.h>
+#include <string.h>
+
+/* Constant Definitions */
+#define MAX_ACCOUNTS 10
+#define MAX_TRANS 5
+#define MIN_BALANCE 500
+
+/* Structure to store account details */
+struct Account {
+    int accNo;
+    char name[50];
+    char accType[10];
+    int pin;
+    float balance;
+
+    /* Transaction history */
+    float transAmount[MAX_TRANS];
+    char transType[MAX_TRANS][10];
+    int transCount;
+};
+
+/* Global variables */
+struct Account accounts[MAX_ACCOUNTS];
+int accountCount = 0;
+
+/* Function Prototypes */
+void createAccount();
+int login();
+void deposit(int index);
+void withdraw(int index);
+void checkBalance(int index);
+void viewDetails(int index);
+void showTransactions(int index);
+
+/* Main Function */
+int main() {
+    int choice, index;
+
+    printf("\nBANK ACCOUNT MANAGEMENT SYSTEM\n");
+
+    do {
+        printf("\n1. Create Account");
+        printf("\n2. Login");
+        printf("\n3. Exit");
+        printf("\nEnter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+        case 1:
+            createAccount();
+            break;
+
+        case 2:
+            index = login();
+            if (index != -1) {
+                int opt;
+
+                printf("\nWelcome %s\n", accounts[index].name);
+                printf("Account Type: %s\n", accounts[index].accType);
+
+                do {
+                    printf("\nACCOUNT MENU\n");
+                    printf("1. Deposit Money\n");
+                    printf("2. Withdraw Money\n");
+                    printf("3. Check Balance\n");
+                    printf("4. View Account Details\n");
+                    printf("5. Transaction History\n");
+                    printf("6. Logout\n");
+                    printf("Enter your choice: ");
+                    scanf("%d", &opt);
+
+                    switch (opt) {
+                    case 1:
+                        deposit(index);
+                        break;
+                    case 2:
+                        withdraw(index);
+                        break;
+                    case 3:
+                        checkBalance(index);
+                        break;
+                    case 4:
+                        viewDetails(index);
+                        break;
+                    case 5:
+                        showTransactions(index);
+                        break;
+                    case 6:
+                        printf("Logged out successfully.\n");
+                        break;
+                    default:
+                        printf("Invalid option.\n");
+                    }
+                } while (opt != 6);
+            }
+            break;
+
+        case 3:
+            printf("\nProgram terminated.\n");
+            break;
+
+        default:
+            printf("Invalid choice.\n");
+        }
+    } while (choice != 3);
+
+    return 0;
+}
+
+/* Function to create a new account */
+void createAccount() {
+    struct Account acc;
+
+    if (accountCount >= MAX_ACCOUNTS) {
+        printf("Account limit reached.\n");
+        return;
+    }
+
+    printf("\nEnter Account Holder Name: ");
+    scanf(" %[^\n]", acc.name);
+
+    printf("Enter Account Number: ");
+    scanf("%d", &acc.accNo);
+
+    /* Check for duplicate account number */
+    for (int i = 0; i < accountCount; i++) {
+        if (accounts[i].accNo == acc.accNo) {
+            printf("Account number already exists.\n");
+            return;
+        }
+    }
+
+    printf("Enter Account Type (Savings/Current): ");
+    scanf("%s", acc.accType);
+
+    printf("Set 4-digit PIN: ");
+    scanf("%d", &acc.pin);
+
+    printf("Enter Initial Balance: ");
+    scanf("%f", &acc.balance);
+
+    if (strcmp(acc.accType, "Savings") == 0 && acc.balance < MIN_BALANCE) {
+        printf("Minimum balance for Savings account is 500.\n");
+        return;
+    }
+
+    acc.transCount = 0;
+    accounts[accountCount] = acc;
+    accountCount++;
+
+    printf("Account created successfully.\n");
+}
+
+/* Login function */
+int login() {
+    int accNo, pin, attempts = 0;
+
+    printf("\nEnter Account Number: ");
+    scanf("%d", &accNo);
+
+    while (attempts < 3) {
+        printf("Enter PIN: ");
+        scanf("%d", &pin);
+
+        for (int i = 0; i < accountCount; i++) {
+            if (accounts[i].accNo == accNo && accounts[i].pin == pin) {
+                printf("Login successful.\n");
+                return i;
+            }
+        }
+        attempts++;
+        printf("Incorrect PIN. Attempts left: %d\n", 3 - attempts);
+    }
+
+    printf("Too many incorrect attempts.\n");
+    return -1;
+}
+
+/* Deposit money */
+void deposit(int index) {
+    float amt;
+
+    printf("Enter deposit amount: ");
+    scanf("%f", &amt);
+
+    if (amt <= 0) {
+        printf("Invalid amount.\n");
+        return;
+    }
+
+    accounts[index].balance += amt;
+
+    if (accounts[index].transCount < MAX_TRANS) {
+        accounts[index].transAmount[accounts[index].transCount] = amt;
+        strcpy(accounts[index].transType[accounts[index].transCount], "Deposit");
+        accounts[index].transCount++;
+    }
+
+    printf("Deposit successful.\n");
+}
+
+/* Withdraw money */
+void withdraw(int index) {
+    float amt;
+
+    printf("Enter withdrawal amount: ");
+    scanf("%f", &amt);
+
+    if (amt <= 0 || amt > accounts[index].balance) {
+        printf("Invalid or insufficient balance.\n");
+        return;
+    }
+
+    if (strcmp(accounts[index].accType, "Savings") == 0 &&
+        accounts[index].balance - amt < MIN_BALANCE) {
+        printf("Minimum balance condition violated.\n");
+        return;
+    }
+
+    accounts[index].balance -= amt;
+
+    if (accounts[index].transCount < MAX_TRANS) {
+        accounts[index].transAmount[accounts[index].transCount] = amt;
+        strcpy(accounts[index].transType[accounts[index].transCount], "Withdraw");
+        accounts[index].transCount++;
+    }
+
+    printf("Withdrawal successful.\n");
+}
+
+/* Balance enquiry */
+void checkBalance(int index) {
+    printf("Current Balance: %.2f\n", accounts[index].balance);
+
+    if (accounts[index].balance < MIN_BALANCE) {
+        printf("Low balance warning.\n");
+    }
+}
+
+/* View account details */
+void viewDetails(int index) {
+    printf("\nACCOUNT DETAILS\n");
+    printf("Name: %s\n", accounts[index].name);
+    printf("Account Number: %d\n", accounts[index].accNo);
+    printf("Account Type: %s\n", accounts[index].accType);
+    printf("Balance: %.2f\n", accounts[index].balance);
+}
+
+/* Show transaction history */
+void showTransactions(int index) {
+    if (accounts[index].transCount == 0) {
+        printf("No transactions available.\n");
+        return;
+    }
+
+    printf("\nTRANSACTION HISTORY\n");
+    for (int i = 0; i < accounts[index].transCount; i++) {
+        printf("%d. %s %.2f\n",
+               i + 1,
+               accounts[index].transType[i],
+               accounts[index].transAmount[i]);
+    }
+}
